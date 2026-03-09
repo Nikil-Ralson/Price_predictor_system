@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+
+# MLflow & ZenML
+mlruns/
+.zen/
+
+# Data & archives
+*.zip
+data/
+
+# OS
+.DS_Store
+Thumbs.db

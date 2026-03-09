@@ -1,0 +1,48 @@
+import sys
+from pathlib import Path
+
+# ensure project root is on path so we can import our package
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+import logging
+from typing import Tuple
+import pandas as pd
+from sklearn.pipeline import Pipeline
+from price_predictor.src.model_evaluater import ModelEvaluator, RegressionModelEvaluationStrategy
+from zenml import step
+
+@step
+def model_evaluator_step(trained_model: Pipeline, X_test: pd.DataFrame, y_test: pd.Series) -> Tuple[dict, float]:
+    """
+    Evaluates the trained model using ModelEvaluator and RegressionModelEvaluationStrategy.
+
+    Parameters:
+    trained_model (Pipeline): The trained pipeline containing the model and preprocessing steps.
+    X_test (pd.DataFrame): The test data features.
+    y_test (pd.Series): The test data labels/target.
+
+    Returns:
+    dict: A dictionary containing evaluation metrics.
+    """
+     #Ensure the inputs are of the correct type
+    if not isinstance(X_test, pd.DataFrame):
+        raise TypeError("X_test must be a pandas DataFrame.")
+    if not isinstance(y_test, pd.Series):
+        raise TypeError("y_test must be a pandas Series.")
+
+    logging.info("Applying the same preprocessing to the test data.")
+
+    #Applying the perprocessin and model prediction
+    X_test_processed = trained_model.named_steps["preprocessor"].transform(X_test)
+
+    # Initialize the evaluayor with the regression strategy
+    evaluator = ModelEvaluator(strategy=RegressionModelEvaluationStrategy())
+
+    #Perform the evaluation
+    evaluation_metrics = evaluator.evaluate(trained_model.named_steps["model"], X_test_processed, y_test)
+
+    # Ensure that the evaluation metrics are returned as a dictionary
+    if not isinstance(evaluation_metrics, dict):
+        raise ValueError("Evaluation metrics must be returned as a dicctionary.")
+    mse = evaluation_metrics.get("Mean Square Error", None)
+    return evaluation_metrics,mse
